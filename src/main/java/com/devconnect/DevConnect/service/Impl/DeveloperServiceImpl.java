@@ -8,6 +8,7 @@ import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.service.DeveloperService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -42,6 +43,7 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
+    @Transactional
     public DeveloperResponseDTO createDeveloper(
             CreateDeveloperRequestDTO createDeveloperRequestDTO
     ) {
@@ -68,6 +70,7 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
+    @Transactional
     public DeveloperResponseDTO replaceDeveloper(Long id, UpdateDeveloperRequestDTO request) {
         Optional<Developer> existing = developerRepository.findById(id);
         if (existing.isEmpty()) {
@@ -95,6 +98,7 @@ public class DeveloperServiceImpl implements DeveloperService {
     }
 
     @Override
+    @Transactional
     public DeveloperResponseDTO updateDeveloper(Long id, PatchDeveloperRequestDTO request) {
         Optional<Developer> existing = developerRepository.findById(id);
         if (existing.isEmpty()) {

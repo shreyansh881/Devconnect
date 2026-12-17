@@ -12,8 +12,8 @@ import com.devconnect.DevConnect.repository.ProjectRepository;
 import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.ProjectService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -53,6 +53,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional
     public ProjectResponseDTO createProject(CreateProjectRequestDTO request) {
         Optional<Developer> owner = developerRepository.findById(request.getOwnerId());
         if (owner.isEmpty()) return null;
@@ -69,6 +70,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional
     public ProjectResponseDTO replaceProject(Long id, UpdateProjectRequestDTO request) {
         return projectRepository.findById(id).map(existing -> {
             Optional<Developer> owner = developerRepository.findById(request.getOwnerId());
@@ -85,6 +87,7 @@ public class ProjectServiceImpl implements ProjectService {
     }
 
     @Override
+    @Transactional
     public ProjectResponseDTO updateProject(Long id, PatchProjectRequestDTO request) {
         return projectRepository.findById(id).map(existing -> {
             if (request.getProjectTitle() != null) existing.setProjectTitle(request.getProjectTitle());

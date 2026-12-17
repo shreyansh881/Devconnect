@@ -7,6 +7,10 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.URL;
 
+/**
+ * PATCH contract. Omitted fields and fields explicitly set to null are ignored;
+ * the existing developer value remains unchanged.
+ */
 public class PatchDeveloperRequestDTO {
     @Size(min = 2, max = 100)
     private String name;

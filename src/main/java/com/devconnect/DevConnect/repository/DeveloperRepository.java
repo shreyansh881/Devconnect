@@ -40,6 +40,8 @@ public interface DeveloperRepository extends JpaRepository<Developer, Long> {
      */
     public boolean existsByEmailOrPhoneNumber(String email, String phoneNumber);
 
+    boolean existsByPhoneNumber(String phoneNumber);
+
 
     /**
      * Custom JPQL query for skill-based search.

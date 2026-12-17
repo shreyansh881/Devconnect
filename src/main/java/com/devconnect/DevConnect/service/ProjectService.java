@@ -6,7 +6,6 @@ import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
 import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
 
 import java.util.List;
-import java.util.Map;
 
 public interface ProjectService {
 

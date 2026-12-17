@@ -1,74 +1,114 @@
 package com.devconnect.DevConnect.service.Impl;
 
+import com.devconnect.DevConnect.dto.project.CreateProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.PatchProjectRequestDTO;
+import com.devconnect.DevConnect.dto.project.ProjectResponseDTO;
+import com.devconnect.DevConnect.dto.project.UpdateProjectRequestDTO;
+import com.devconnect.DevConnect.model.Developer;
 import com.devconnect.DevConnect.model.Project;
+import com.devconnect.DevConnect.model.Skill;
+import com.devconnect.DevConnect.repository.DeveloperRepository;
 import com.devconnect.DevConnect.repository.ProjectRepository;
+import com.devconnect.DevConnect.repository.SkillRepository;
 import com.devconnect.DevConnect.service.ProjectService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 @Service
 public class ProjectServiceImpl implements ProjectService {
     private final ProjectRepository projectRepository;
+    private final DeveloperRepository developerRepository;
+    private final SkillRepository skillRepository;
 
-    public ProjectServiceImpl(ProjectRepository projectRepository) {
+    public ProjectServiceImpl(ProjectRepository projectRepository,
+                              DeveloperRepository developerRepository,
+                              SkillRepository skillRepository) {
         this.projectRepository = projectRepository;
+        this.developerRepository = developerRepository;
+        this.skillRepository = skillRepository;
     }
 
     @Override
-    public List<Project> getAllProjects() {
-        return projectRepository.findAll();
+    public List<ProjectResponseDTO> getAllProjects() {
+        return projectRepository.findAll().stream().map(ProjectResponseDTO::from).toList();
     }
 
     @Override
-    public Project getProjectById(Long id) {
-        return projectRepository.findById(id).orElse(null);
+    public ProjectResponseDTO getProjectById(Long id) {
+        return projectRepository.findById(id).map(ProjectResponseDTO::from).orElse(null);
     }
 
     @Override
-    public List<Project> getProjectsBySkill(String skill) {
-        return projectRepository.findBySkillName(skill);
+    public List<ProjectResponseDTO> getProjectsBySkill(String skill) {
+        return projectRepository.findBySkillName(skill).stream().map(ProjectResponseDTO::from).toList();
     }
 
     @Override
-    public List<Project> getProjectsByDeveloperId(Long id) {
-        return projectRepository.findByDeveloperId(id);
+    public List<ProjectResponseDTO> getProjectsByDeveloperId(Long id) {
+        return projectRepository.findByDeveloperId(id).stream().map(ProjectResponseDTO::from).toList();
     }
 
     @Override
-    public Project createProject(Project project) {
-        project.setProjectId(null);
-        return projectRepository.save(project);
+    public ProjectResponseDTO createProject(CreateProjectRequestDTO request) {
+        Optional<Developer> owner = developerRepository.findById(request.getOwnerId());
+        if (owner.isEmpty()) return null;
+        List<Skill> skills = resolveSkills(request.getTechStackIds());
+        if (skills == null) return null;
+
+        Project project = new Project();
+        project.setProjectTitle(request.getProjectTitle());
+        project.setDescription(request.getDescription());
+        project.setOwner(owner.get());
+        project.setGithubUrl(request.getGithubUrl());
+        project.setTechStack(skills);
+        return ProjectResponseDTO.from(projectRepository.save(project));
     }
 
     @Override
-    public Project replaceProject(Long id, Project project) {
+    public ProjectResponseDTO replaceProject(Long id, UpdateProjectRequestDTO request) {
         return projectRepository.findById(id).map(existing -> {
-            existing.setProjectTitle(project.getProjectTitle());
-            existing.setDescription(project.getDescription());
-            existing.setOwner(project.getOwner());
-            existing.setGithubUrl(project.getGithubUrl());
-            if (project.getTechStack() != null) {
-                existing.setTechStack(project.getTechStack());
-            }
-            return projectRepository.save(existing);
+            Optional<Developer> owner = developerRepository.findById(request.getOwnerId());
+            if (owner.isEmpty()) return null;
+            List<Skill> skills = resolveSkills(request.getTechStackIds());
+            if (skills == null) return null;
+            existing.setProjectTitle(request.getProjectTitle());
+            existing.setDescription(request.getDescription());
+            existing.setOwner(owner.get());
+            existing.setGithubUrl(request.getGithubUrl());
+            existing.setTechStack(skills);
+            return ProjectResponseDTO.from(projectRepository.save(existing));
         }).orElse(null);
     }
 
     @Override
-    public Project updateProject(Long id, Map<String, Object> updatedValues) {
+    public ProjectResponseDTO updateProject(Long id, PatchProjectRequestDTO request) {
         return projectRepository.findById(id).map(existing -> {
-            if (updatedValues.containsKey("projectTitle")) {
-                existing.setProjectTitle((String) updatedValues.get("projectTitle"));
+            if (request.getProjectTitle() != null) existing.setProjectTitle(request.getProjectTitle());
+            if (request.getDescription() != null) existing.setDescription(request.getDescription());
+            if (request.getGithubUrl() != null) existing.setGithubUrl(request.getGithubUrl());
+            if (request.getOwnerId() != null) {
+                Optional<Developer> owner = developerRepository.findById(request.getOwnerId());
+                if (owner.isEmpty()) return null;
+                existing.setOwner(owner.get());
             }
-            if (updatedValues.containsKey("description")) {
-                existing.setDescription((String) updatedValues.get("description"));
+            if (request.getTechStackIds() != null) {
+                List<Skill> skills = resolveSkills(request.getTechStackIds());
+                if (skills == null) return null;
+                existing.setTechStack(skills);
             }
-            if (updatedValues.containsKey("githubUrl")) {
-                existing.setGithubUrl((String) updatedValues.get("githubUrl"));
-            }
-            return projectRepository.save(existing);
+            return ProjectResponseDTO.from(projectRepository.save(existing));
         }).orElse(null);
+    }
+
+    private List<Skill> resolveSkills(List<Long> skillIds) {
+        if (skillIds == null || skillIds.isEmpty()) return new ArrayList<>();
+        List<Skill> skills = skillRepository.findAllById(skillIds);
+        long distinctRequested = skillIds.stream().distinct().count();
+        if (skills.size() != distinctRequested) return null;
+        return skills;
     }
 }
